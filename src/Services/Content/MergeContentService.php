@@ -8,6 +8,7 @@ use Exception;
 use Sendportal\Base\Models\Campaign;
 use Sendportal\Base\Models\Message;
 use Sendportal\Base\Repositories\Campaigns\CampaignTenantRepositoryInterface;
+use Sendportal\Base\Rules\HasUnsubscribeLink;
 use Sendportal\Base\Traits\NormalizeTags;
 use Sendportal\Pro\Repositories\AutomationScheduleRepository;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
@@ -143,7 +144,32 @@ class MergeContentService
     {
         $unsubscribeLink = $this->generateUnsubscribeLink($message);
 
+        if (! HasUnsubscribeLink::contains($content)) {
+            $content = $this->appendUnsubscribeFooter($content);
+        }
+
         return str_ireplace(['{{ unsubscribe_url }}', '{{unsubscribe_url}}'], $unsubscribeLink, $content);
+    }
+
+    /**
+     * Append a fallback unsubscribe footer to content that carries no unsubscribe tag.
+     *
+     * Templates are validated on save, but content predating that rule - or written
+     * through another path - must never go out without a way to opt out.
+     */
+    protected function appendUnsubscribeFooter(string $content): string
+    {
+        $footer = '<div style="margin:24px 0 0 0; padding:16px 0 0 0; text-align:center;'
+            . ' font-family:Arial,Helvetica,sans-serif; font-size:12px; line-height:18px; color:#8A8A93;">'
+            . '<a href="{{unsubscribe_url}}" style="color:#8A8A93; text-decoration:underline;">'
+            . __('Unsubscribe')
+            . '</a></div>';
+
+        if (stripos($content, '</body>') !== false) {
+            return preg_replace('/<\/body>/i', $footer . '</body>', $content, 1);
+        }
+
+        return $content . $footer;
     }
 
     protected function generateUnsubscribeLink(Message $message): string

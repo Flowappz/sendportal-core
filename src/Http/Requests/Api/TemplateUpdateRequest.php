@@ -6,6 +6,7 @@ namespace Sendportal\Base\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Sendportal\Base\Rules\HasUnsubscribeLink;
 
 class TemplateUpdateRequest extends FormRequest
 {
@@ -23,6 +24,7 @@ class TemplateUpdateRequest extends FormRequest
             'content' => [
                 'required',
                 'string',
+                new HasUnsubscribeLink(),
             ],
         ];
     }
